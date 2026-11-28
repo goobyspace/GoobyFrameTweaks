@@ -2,6 +2,7 @@ local _, core = ...;
 
 -- edit mode setters taint health code, so we place the frames ourselves after every blizzard layout instead
 local flowBounds;
+local raidGroups;
 
 local function fixBorder(container)
     if flowBounds and container.borderFrame:IsShown() then
@@ -137,6 +138,29 @@ local function anchorToRight()
     container:SetPoint("TOPRIGHT", UIParent, "TOPRIGHT", anchor.x, anchor.y);
 end;
 
+local refreshScheduled = false;
+local function scheduleGroupRefresh()
+    if refreshScheduled then return; end;
+    refreshScheduled = true;
+    C_Timer.After(0, function()
+        refreshScheduled = false;
+        if InCombatLockdown() then return; end;
+        raidGroups = raidGroups or core:initializeRaidFrameGroups(CompactRaidFrameContainer);
+        local anchor = GoobyFrameTweaksVariables.RaidFrameGrowthAnchors[getLayoutKey()];
+        local layout = flowLayout(CompactRaidFrameContainer);
+        local origin;
+        if layout then
+            for _, info in ipairs(layout) do
+                if info.object.isFlowGroup then
+                    origin = info;
+                    break;
+                end;
+            end;
+        end;
+        raidGroups:Refresh(anchor, origin);
+    end);
+end;
+
 function core:initializeRaidFrameGrowth()
     local container = CompactRaidFrameContainer;
     if not container then return false; end;
@@ -145,6 +169,7 @@ function core:initializeRaidFrameGrowth()
 
     hooksecurefunc("FlowContainer_DoLayout", mirrorLayout);
     hooksecurefunc(container, "Layout", anchorToRight);
+    hooksecurefunc(container, "Layout", scheduleGroupRefresh);
     hooksecurefunc(container, "UpdateBorder", fixBorder);
     hooksecurefunc(container, "SetPoint", function()
         -- the timer covers when theres no saved right edge yet
@@ -155,15 +180,26 @@ function core:initializeRaidFrameGrowth()
     end);
     hooksecurefunc(EditModeManagerFrame, "SaveLayouts", function()
         GoobyFrameTweaksVariables.RaidFrameGrowthAnchors[getLayoutKey()] = captureAnchor();
+        scheduleGroupRefresh();
     end);
+    hooksecurefunc(EditModeManagerFrame, "EnterEditMode", function()
+        if raidGroups then raidGroups:Refresh(); end;
+    end);
+    hooksecurefunc(EditModeManagerFrame, "ExitEditMode", scheduleGroupRefresh);
 
     local events = CreateFrame("Frame");
     events:RegisterEvent("PLAYER_REGEN_ENABLED");
-    events:SetScript("OnEvent", function()
+    events:RegisterEvent("PLAYER_ENTERING_WORLD");
+    events:RegisterEvent("EDIT_MODE_LAYOUTS_UPDATED");
+    events:SetScript("OnEvent", function(_, event)
         -- no TryUpdate here, calling blizzard's layout from our code would taint it
-        mirrorLayout(container);
-        anchorToRight();
+        if event == "PLAYER_REGEN_ENABLED" then
+            mirrorLayout(container);
+            anchorToRight();
+        end;
+        scheduleGroupRefresh();
     end);
 
     core:initializeRaidFrameLayouts();
+    scheduleGroupRefresh();
 end;

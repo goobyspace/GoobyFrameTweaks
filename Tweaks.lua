@@ -70,7 +70,7 @@ core.Tweaks = {
         name = core.TweakNames.RaidFrameGrowth,
         title = "Raid frames grow right to left",
         description =
-        "Makes raid frames grow from right to left instead of left to right. Raid frame size and column size can change with the raid size (see RaidFrameLayouts.lua), done by switching between copies of your Edit Mode layout out of combat.",
+        "Makes raid frames grow from right to left instead of left to right. Separate vertical groups use a secure layout for Blizzard's existing raid frames to keep their order during combat; other layouts use out-of-combat mirroring. Tank/assist and pet frames still use Blizzard's container. Raid frame size and column size can change with the raid size (see RaidFrameLayouts.lua), done by switching between copies of your Edit Mode layout out of combat.",
         category = "Frames",
         func = function()
             core:initializeRaidFrameGrowth();

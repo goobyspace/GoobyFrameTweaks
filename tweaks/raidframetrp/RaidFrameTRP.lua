@@ -8,11 +8,6 @@ local function getProfileColor(unit)
         return
     end
 
-    local realm = GetNormalizedRealmName()
-    if issecretvalue(realm) or type(realm) ~= "string" or realm == "" then
-        return
-    end
-
     local characterID = TRP3_NameUtil.GetQualifiedName(unit)
     if not characterID or issecretvalue(characterID) or type(characterID) ~= "string" then
         return
